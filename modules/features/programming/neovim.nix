@@ -12,6 +12,7 @@
       extraPackages = with pkgs; [
         nodejs
         python3
+        stylua # formats the Lua config, per nvim/stylua.toml; Mason's copy needs unzip
       ];
     };
 

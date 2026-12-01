@@ -101,8 +101,8 @@ addresses() {
 ensure_tangent() {
   if ! tmux has-session -t "=$TANGENT" 2>/dev/null; then
     top=$(tmux new-session -d -P -F '#{pane_id}' -s "$TANGENT" -n tangent -c "$HOME")
-    bottom=$(tmux split-window -v -l 70% -P -F '#{pane_id}' -t "$top" -c "$(dirname "$TODO_NOTE")")
-    keep_height "$bottom"
+    bottom=$(tmux split-window -v -l 50% -P -F '#{pane_id}' -t "$top" -c "$(dirname "$TODO_NOTE")")
+    keep_height "$bottom" 50%
     # Typed into the shells, so quitting a program keeps its window; tmux holds the keys until a new shell is ready.
     tmux send-keys -t "$top" spotify_player Enter
     tmux send-keys -t "$bottom" "nvim '$TODO_NOTE'" Enter
@@ -114,13 +114,13 @@ ensure_tangent() {
   tmux display-message -p -t "=$TANGENT:tangent" '#{window_id}'
 }
 
-# Puts a pane back to 70% of its window whenever the window changes size.
+# Puts a pane back to the given share of its window's height whenever the window changes size.
 keep_height() {
   # Windows start detached at 80x24 and lose their proportions on attach; dragging a divider is not a resize.
-  tmux set-hook -w -t "$1" window-resized "resize-pane -t $1 -y 70%"
+  tmux set-hook -w -t "$1" window-resized "resize-pane -t $1 -y $2"
 }
 
-# Brings tangent back to its two panes, spotify_player 30% over the note 70%, whatever shape a restore left it in.
+# Brings tangent back to its two panes, spotify_player and the note half each, whatever shape a restore left it in.
 shape_tangent() {
   local window=$1
   # With one pane, first and last would be the same and the note's command would be typed into spotify_player.
@@ -137,8 +137,8 @@ shape_tangent() {
     tmux kill-pane -t "$extra"
   done
   bottom=$(tmux list-panes -t "$window" -F '#{pane_id}' | tail -1)
-  tmux resize-pane -t "$bottom" -y 70%
-  keep_height "$bottom"
+  tmux resize-pane -t "$bottom" -y 50%
+  keep_height "$bottom" 50%
 }
 
 # Types a command into the window's first or last pane once it sits at a prompt, unless the program already runs.
@@ -167,7 +167,7 @@ ensure_session() {
     top=$(tmux new-session -d -P -F '#{pane_id}' -s "$session" -n focus -c "$root")
     tmux split-window -v -l 30% -t "$top" -c "$root"
     tmux select-pane -t "$top"
-    keep_height "$top"
+    keep_height "$top" 70%
     tmux send-keys -t "$top" "claude -c" Enter
   else
     # tmux-resurrect brings back windows and folders but not programs, so start what is missing.

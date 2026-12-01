@@ -109,6 +109,21 @@ return {
     -- mason = false: the server comes from Nix (typescript.nix), not Mason.
     opts = { servers = { tailwindcss = { mason = false } } },
   },
+
+  -- Nix, C# and Lua tooling comes from Nix: Mason would need cargo, wget and unzip to fetch them, and the binaries it
+  -- downloads rarely run on NixOS. nixd (programming/default.nix) replaces the nix extra's nil.
+  {
+    "neovim/nvim-lspconfig",
+    opts = { servers = { nil_ls = { enabled = false }, nixd = { mason = false }, omnisharp = { mason = false } } },
+  },
+  {
+    "mason-org/mason.nvim",
+    opts = function(_, opts)
+      opts.ensure_installed = vim.tbl_filter(function(tool)
+        return tool ~= "stylua"
+      end, opts.ensure_installed or {})
+    end,
+  },
   {
     "ruicsh/tailwind-hover.nvim",
     dependencies = { "nvim-treesitter/nvim-treesitter" },
