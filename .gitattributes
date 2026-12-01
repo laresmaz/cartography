@@ -1,0 +1,21 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Nix files must be LF in the working tree, not just in the repository.
+# `''…''` strings become shell scripts verbatim, so a CRLF checkout on Windows
+# puts literal carriage returns inside activation scripts — and makes
+# `alejandra --check` fail on a freshly formatted file.
+*.nix text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+
+# Never line-ending-normalise assets — `text=auto` above would otherwise be
+# free to touch anything git misdetects as text.
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+
+# A unified diff's context lines are a space followed by the code's own indent, so
+# on tab-indented code git reads every one as "space before tab".
+*.patch -whitespace

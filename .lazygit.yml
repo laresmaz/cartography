@@ -1,0 +1,17 @@
+# Lazygit settings for this repo only: committing goes through nixos-commit, so a config is tested before it's committed and switched to.
+# Lazygit reads per-repo settings from .git/lazygit.yml, not from here, so each clone links it: ln -s ../.lazygit.yml .git/lazygit.yml
+keybinding:
+  files:
+    # w commits with --no-verify, which would skip the pre-commit hook that requires nixos-commit.
+    commitChangesWithoutHook: <disabled>
+customCommands:
+  - key: "c"
+    context: "files"
+    description: "Commit with nixos-commit (test, commit, switch kilimanjaro)"
+    prompts:
+      - type: "input"
+        title: "Commit message"
+        key: "Message"
+    # The terminal output is needed: nixos-commit asks for the sudo password and shows the rebuild.
+    command: "nixos-commit .#kilimanjaro {{.Form.Message | quote}}"
+    output: "terminal"

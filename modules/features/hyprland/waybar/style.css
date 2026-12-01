@@ -1,0 +1,105 @@
+/* Waybar as separate dark boxes with coloured icons; colours are @bar_* names defined from the palette in default.nix. */
+* {
+  border: none;
+  min-height: 0;
+  font-size: 11pt;
+}
+
+window#waybar {
+  background: transparent;
+}
+
+#custom-power,
+#workspaces,
+#mpris,
+#window,
+#clock,
+#pulseaudio,
+#network,
+#bluetooth,
+#battery,
+#tray,
+#custom-notification {
+  background: @bar_box;
+  border: 1px solid @bar_border;
+  border-radius: 16px;
+  color: @bar_text;
+  padding: 0 12px;
+  margin: 1px 3px 0;
+}
+
+#custom-power {
+  color: @bar_power;
+  padding: 0 13px;
+  margin-left: 8px;
+}
+#mpris {
+  color: @bar_mpris;
+}
+#pulseaudio {
+  color: @bar_volume;
+}
+/* The wifi glyph carries extra space on its left; uneven padding centres it. */
+#network {
+  color: @bar_network;
+  padding: 0 15px 0 9px;
+}
+#bluetooth {
+  color: @bar_bluetooth;
+}
+#battery {
+  color: @bar_battery;
+}
+#custom-notification {
+  margin-right: 8px;
+}
+
+#battery.warning {
+  color: @bar_battery_warning;
+}
+#battery.critical {
+  color: @bar_battery_critical;
+}
+
+/* Workspaces as dots; the active one stretches into a pill. .modules-left outranks Stylix's underline on these buttons. */
+#workspaces {
+  padding: 0 8px;
+}
+
+.modules-left #workspaces button {
+  background: @bar_ws_empty;
+  border: none;
+  box-shadow: none;
+  border-radius: 999px;
+  min-width: 11px;
+  min-height: 11px;
+  padding: 0;
+  margin: 10px 4px;
+  transition: min-width 200ms ease;
+}
+
+/* The empty label still reserves a text line; shrink it so the dots stay round. */
+.modules-left #workspaces button label {
+  font-size: 1px;
+}
+
+.modules-left #workspaces button:not(.empty) {
+  background: @bar_ws_busy;
+}
+.modules-left #workspaces button.active {
+  background: @bar_ws_active;
+  min-width: 28px;
+  border: none;
+}
+.modules-left #workspaces button.urgent {
+  background: @bar_battery_critical;
+  border: none;
+}
+.modules-left #workspaces button:hover {
+  background: @bar_border;
+}
+
+tooltip {
+  border-radius: 10px;
+  border: 1px solid @bar_border;
+}

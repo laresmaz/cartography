@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Refuses commits that are unformatted, leak secrets, change boot or disk unasked, or were never activated.
+# Docs-only commits stop after the fast checks; config commits must come through nixos-commit.
+
+set -uo pipefail
+
+# Shared helpers
+# Stops the commit with a reason.
+die() {
+  echo "pre-commit: $*" >&2
+  exit 1
+}
+# Stops the commit on a dangerous change unless ALLOW_RISKY=1, which nixos-commit --force sets.
+risky() { [ "${ALLOW_RISKY:-0}" = 1 ] || die "$* (nixos-commit --force, or ALLOW_RISKY=1 git commit, to override)"; }
+# Stops the commit, keeping the full log somewhere that survives the temporary directory.
+die_with_log() {
+  saved="${XDG_STATE_HOME:-$HOME/.local/state}/pre-commit/last-error.log"
+  install -Dm600 "$log" "$saved"
+  die "$*, details in $saved"
+}
+# Whether every staged file is documentation, which never reaches the system.
+only_docs_are_staged() { ! grep -qvE '^(docs/|README\.md$)' <<<"$files"; }
+
+# Stop if nothing is staged; --no-renames so a module moved into docs/ is not seen as docs-only.
+files=$(git diff --cached --no-renames --name-only)
+[ -n "$files" ] || exit 0
+
+# Load the checks
+for group in staged system; do
+  bash -n "$(dirname "$0")/checks/$group.sh" || die "cannot load checks/$group.sh"
+  source "$(dirname "$0")/checks/$group.sh"
+done
+
+# Copy the staged files to a temporary tree for the checks to read.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+staged="$work/tree"
+log="$work/log"
+mkdir "$staged"
+git checkout-index -a --prefix="$staged/"
+flake="path:$staged"
+
+# Fast checks
+lint_staged_nix_files
+check_staged_tree_is_sane
+reject_staged_secrets
+confirm_risky_changes
+
+# Stop here for --static, and for docs, which do not reach the system.
+[ "${1:-}" != --static ] || exit 0
+only_docs_are_staged && exit 0
+
+# Config changes only through nixos-commit, so every committed config was tested and gets switched to.
+[ "${NIXOS_COMMIT:-0}" = 1 ] || die "commit config changes with nixos-commit ('c' in lazygit), or NIXOS_COMMIT=1 git commit to override"
+
+# Slow checks
+check_private_files_exist
+build_all_hosts
+check_config_is_active
+exit 0
