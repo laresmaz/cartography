@@ -54,6 +54,8 @@
           # Named one by one, so the pre-commit hook can check each private path exists.
           ".claude/agents/dev.md".source = config.flake.lib.private "/claude/agents/dev.md" ./agents/dev.md;
           ".claude/agents/secretary.md".source = config.flake.lib.private "/claude/agents/secretary.md" ./agents/secretary.md;
+          # Private with no stand-in: it describes how she writes, so without cartography-private there is no skill.
+          ".claude/skills/friendly-docs/SKILL.md" = lib.mkIf (!config.flake.lib.noPrivate) {source = inputs.private + "/claude/skills/friendly-docs/SKILL.md";};
           ".claude/statusline.sh".source = lib.getExe statusline;
           "Github/CLAUDE.md".source = ./github-CLAUDE.md;
         };

@@ -253,11 +253,11 @@
     "private": {
       "flake": false,
       "locked": {
-        "lastModified": 1796169832,
-        "narHash": "sha256-y/lDJLX1gXhN4k9R3ZLNYDb8Jz2L8YL1B9NWgDXiaP8=",
+        "lastModified": 1796171188,
+        "narHash": "sha256-OjlZ0PCUxCz/88n815uqvgpzAHqQFcEHGrZX08++aBs=",
         "ref": "refs/heads/main",
-        "rev": "ca920e1905e9e66b96bba83c29c4e69c547e94f3",
-        "revCount": 30,
+        "rev": "3b267714d1c684b3558c85df7216f2bccef137d8",
+        "revCount": 31,
         "type": "git",
         "url": "ssh://git@github.com/laresmaz/cartography-private"
       },
