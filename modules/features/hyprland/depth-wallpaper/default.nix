@@ -1,6 +1,7 @@
 # Depth wallpaper: the clock sits between the background and the character, like the iOS depth effect.
 # mpvpaper plays the animated sky in the background layer; depth-wallpaper.py draws the clock and, above it, the
 # animated character in the layer just over it. Both are user services that follow the Hyprland session.
+# The Python lives in cartography-private (depth-wallpaper/); this file only configures and runs it.
 {
   config,
   inputs,
@@ -89,10 +90,7 @@ in {
     depthWallpaper = pkgs.stdenv.mkDerivation {
       pname = "depth-wallpaper";
       version = "0.1";
-      src = pkgs.lib.fileset.toSource {
-        root = ./.;
-        fileset = pkgs.lib.fileset.unions [./depth-wallpaper.py ./desktop_data.py ./pixel_cat.py];
-      };
+      src = inputs.private + "/depth-wallpaper";
       nativeBuildInputs = [pkgs.wrapGAppsHook4 pkgs.gobject-introspection];
       buildInputs = with pkgs; [
         (python3.withPackages (ps: [ps.pygobject3 ps.pycairo]))
@@ -113,7 +111,7 @@ in {
       '';
       meta.mainProgram = "depth-wallpaper";
     };
-    # Every asset is private (renders, font, sprites), so without cartography-private there is no depth wallpaper.
+    # Every piece is private (code, renders, font, sprites), so without cartography-private there is no depth wallpaper.
   in
     lib.mkIf (!config.flake.lib.noPrivate) {
       home.packages = [clock.font.package depthWallpaper];
