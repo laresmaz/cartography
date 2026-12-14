@@ -36,8 +36,11 @@ in {
         name = "Maple Mono NF";
       };
 
-      targets.neovim.enable = false;
-      targets.ghostty.enable = false;
+      targets = {
+        neovim.enable = false;
+        ghostty.enable = false;
+        zen-browser.enable = false;
+      };
       overlays.enable = false;
     };
 

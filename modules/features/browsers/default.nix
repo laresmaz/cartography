@@ -1,9 +1,74 @@
-# browsers
+# Browsers: Zen locked down with Firefox policies, Tor Browser at its Safest level, and Chrome.
 {inputs, ...}: {
-  flake.modules.homeManager.browsers = {pkgs, ...}: {
+  flake.modules.homeManager.browsers = {
+    config,
+    lib,
+    pkgs,
+    ...
+  }: {
+    imports = [inputs.zen-browser.homeModules.beta];
+
     home.packages = [
-      inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.beta
       pkgs.google-chrome
+      (pkgs.tor-browser.override {extraPrefs = ''lockPref("browser.security_level.security_slider", 1);'';})
+    ];
+
+    programs.zen-browser = lib.mkMerge [
+      {
+        enable = true;
+        policies = {
+          DisableTelemetry = true;
+          DisableFirefoxStudies = true;
+          DisableFeedbackCommands = true;
+          DisablePocket = true;
+          HttpsOnlyMode = "force_enabled";
+          AutofillCreditCardEnabled = false;
+          EnableTrackingProtection = {
+            Value = true;
+            Locked = true;
+            Cryptomining = true;
+            Fingerprinting = true;
+            EmailTracking = true;
+            SuspectedFingerprinting = true; # adds noise to canvas, fonts and other fingerprinting signals
+          };
+          FirefoxSuggest = {
+            WebSuggestions = false;
+            SponsoredSuggestions = false;
+            ImproveSuggest = false;
+            Locked = true;
+          };
+          ExtensionSettings = {
+            "uBlock0@raymondhill.net" = {
+              install_url = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi";
+              installation_mode = "force_installed";
+              private_browsing = true;
+            };
+            # Vimium
+            "{d7742d87-e61d-4b78-b8a1-b469842139fa}" = {
+              install_url = "https://addons.mozilla.org/firefox/downloads/latest/vimium-ff/latest.xpi";
+              installation_mode = "force_installed";
+              private_browsing = true;
+            };
+          };
+        };
+      }
+
+      # Samantha only: Duck duck go.
+      (lib.mkIf (config.home.username == "samantha") {
+        policies = {
+          PasswordManagerEnabled = false; # 1Password does this
+          OfferToSaveLogins = false;
+        };
+        profiles."Default Profile" = {
+          path = "aok7kvt0.Default Profile";
+          isDefault = true;
+          search = {
+            default = "ddg";
+            privateDefault = "ddg";
+            force = true;
+          };
+        };
+      })
     ];
   };
 }
