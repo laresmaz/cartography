@@ -15,6 +15,7 @@ main() {
   session=$(session_for "$root")
   unlock_1password
   start_spotify_app
+  wait_for_restore
   tangent_window=$(ensure_tangent)
   ensure_session "$session" "$root" "$profile"
   link_tangent "$session" "$tangent_window"
@@ -30,9 +31,15 @@ main() {
 # Sends Ctrl+C to each daemon pane of the repo's session, so servers and databases shut down cleanly.
 stop_daemons() {
   session=$(session_for "$(find_repo "$1")")
-  tmux has-session -t "=$session" 2>/dev/null || { echo "dev: no $session session to stop" >&2; exit 1; }
+  tmux has-session -t "=$session" 2>/dev/null || {
+    echo "dev: no $session session to stop" >&2
+    exit 1
+  }
   panes=$(tmux list-panes -t "=$session:daemon" -F '#{pane_id}' 2>/dev/null) ||
-    { echo "dev: $session has no daemon window (it was opened before dev made one)" >&2; exit 1; }
+    {
+      echo "dev: $session has no daemon window (it was opened before dev made one)" >&2
+      exit 1
+    }
   for pane in $panes; do
     tmux send-keys -t "$pane" C-c
   done
@@ -56,9 +63,15 @@ parse_args() {
 find_repo() {
   dir=$PWD
   if [ -n "$1" ]; then
-    dir=$(zoxide query "$1") || { echo "dev: no folder matches '$1'" >&2; exit 1; }
+    dir=$(zoxide query "$1") || {
+      echo "dev: no folder matches '$1'" >&2
+      exit 1
+    }
   fi
-  git -C "$dir" rev-parse --show-toplevel 2>/dev/null || { echo "dev: $dir is not in a git repo" >&2; exit 1; }
+  git -C "$dir" rev-parse --show-toplevel 2>/dev/null || {
+    echo "dev: $dir is not in a git repo" >&2
+    exit 1
+  }
 }
 
 # The profile names in a .dev, the [section] headers in order.
@@ -97,6 +110,19 @@ addresses() {
   hyprctl clients -j | jq -r --arg class "$1" '.[] | select(.class == $class) | .address' | sort
 }
 
+# Starts tmux if needed and waits out continuum's restore, which otherwise rebuilds tangent alongside dev.
+wait_for_restore() {
+  if ! tmux has-session 2>/dev/null; then
+    # shortcut: without a resurrect save, this placeholder session "0" stays; resurrect removes it after a restore.
+    tmux new-session -d
+    sleep 1.5 # continuum starts the restore a second after tmux
+  fi
+  for _ in $(seq 150); do
+    pgrep -f 'continuum_restore.sh|resurrect/scripts/restore.sh' >/dev/null || return 0
+    sleep 0.1
+  done
+}
+
 # Makes sure the shared tangent session runs spotify_player over the TODO note, and prints its window's id.
 ensure_tangent() {
   if ! tmux has-session -t "=$TANGENT" 2>/dev/null; then
@@ -133,7 +159,10 @@ shape_tangent() {
     idle=$(sed '$d' <<<"$panes" | grep -E ' (zsh|bash|sh)$' | cut -d' ' -f1) # the last pane is the note's
     extra=$(grep -vx "$(head -1 <<<"$panes" | cut -d' ' -f1)" <<<"$idle" | head -1)
     extra=${extra:-$(head -1 <<<"$idle")}
-    [ -n "$extra" ] || { echo "dev: tangent has extra panes running programs; close them yourself" >&2; break; }
+    [ -n "$extra" ] || {
+      echo "dev: tangent has extra panes running programs; close them yourself" >&2
+      break
+    }
     tmux kill-pane -t "$extra"
   done
   bottom=$(tmux list-panes -t "$window" -F '#{pane_id}' | tail -1)
@@ -150,10 +179,10 @@ start_if_missing() {
     grep -q " $program\$" <<<"$panes" && return
     if [ "$which" = first ]; then line=$(head -1 <<<"$panes"); else line=$(tail -1 <<<"$panes"); fi
     case "${line#* }" in
-      zsh | bash | sh)
-        tmux send-keys -t "${line%% *}" "$command" Enter
-        return
-        ;;
+    zsh | bash | sh)
+      tmux send-keys -t "${line%% *}" "$command" Enter
+      return
+      ;;
     esac
     sleep 0.1
   done
@@ -208,7 +237,10 @@ trusted() {
   echo "dev: $file is new or changed and would run:" >&2
   sed 's/^/  /' "$file" >&2
   read -r -p "Run these in the daemon panes from now on? [y/N] " answer || answer=""
-  [ "$answer" = y ] || { echo "dev: not running them; the daemon panes start as plain shells" >&2; return 1; }
+  [ "$answer" = y ] || {
+    echo "dev: not running them; the daemon panes start as plain shells" >&2
+    return 1
+  }
   mkdir -p "$(dirname "$TRUSTED")"
   echo "$hash" >>"$TRUSTED"
 }
@@ -222,7 +254,10 @@ profile_commands() {
   fi
   wanted=${wanted:-$(profiles "$file" | head -1)}
   profiles "$file" | grep -qxF "$wanted" ||
-    { echo "dev: $file has no [$wanted] profile; it has: $(profiles "$file" | tr '\n' ' ')" >&2; return; }
+    {
+      echo "dev: $file has no [$wanted] profile; it has: $(profiles "$file" | tr '\n' ' ')" >&2
+      return
+    }
   awk -v wanted="$wanted" '
     /^\[.*\][[:space:]]*$/ { name = $0; sub(/^\[/, "", name); sub(/\][[:space:]]*$/, "", name); inside = (name == wanted); next }
     inside && !/^[[:space:]]*(#|$)/' "$file"
@@ -278,7 +313,10 @@ open_window() {
   hyprctl -q dispatch exec "$command"
   for _ in $(seq 50); do
     new=$(comm -13 <(echo "$before") <(addresses "$class") | head -1)
-    [ -n "$new" ] && { echo "$new"; return; }
+    [ -n "$new" ] && {
+      echo "$new"
+      return
+    }
     sleep 0.1
   done
   echo "dev: no $class window appeared" >&2
