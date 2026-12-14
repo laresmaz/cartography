@@ -194,9 +194,9 @@ ensure_session() {
   local session=$1 root=$2 profile=$3
   if ! tmux has-session -t "=$session" 2>/dev/null; then
     top=$(tmux new-session -d -P -F '#{pane_id}' -s "$session" -n focus -c "$root")
-    tmux split-window -v -l 30% -t "$top" -c "$root"
+    tmux split-window -v -l 15% -t "$top" -c "$root"
     tmux select-pane -t "$top"
-    keep_height "$top" 70%
+    keep_height "$top" 85%
     tmux send-keys -t "$top" "claude -c" Enter
   else
     # tmux-resurrect brings back windows and folders but not programs, so start what is missing.
@@ -290,7 +290,7 @@ link_tangent() {
   fi
 }
 
-# Opens the tmux session in a Ghostty window to the right of this terminal and gives this one 60% of the width.
+# Opens the tmux session in a Ghostty window to the right of this terminal and gives this one 70% of the width.
 open_tmux_beside() {
   local session=$1 root=$2 id=$3
   here=$(hyprctl activewindow -j | jq -r .address)
@@ -300,9 +300,9 @@ open_tmux_beside() {
   socket=$(tmux display-message -p '#{socket_path}')
   open_window "dev.tmux.$id" "ghostty --class=dev.tmux.$id --working-directory='$root' -e tmux -S '$socket' attach -t '=$session'" >/dev/null
   hyprctl -q dispatch focuswindow "address:$here"
-  # Hyprland 0.55 moved splitratio under layoutmsg and takes only a change: 1.0 (even) + 0.2 gives this terminal 60%.
-  result=$(hyprctl dispatch layoutmsg splitratio 0.2)
-  [ "$result" = ok ] || echo "dev: could not set the 60/40 split: $result" >&2
+  # Hyprland 0.55 moved splitratio under layoutmsg and takes only a change: 1.0 (even) + 0.4 gives this terminal 70%.
+  result=$(hyprctl dispatch layoutmsg splitratio 0.4)
+  [ "$result" = ok ] || echo "dev: could not set the 70/30 split: $result" >&2
 }
 
 # Launches a window and prints its Hyprland address once it appears, waiting up to five seconds.
