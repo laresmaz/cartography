@@ -7,6 +7,7 @@
       settings.General = {
         Experimental = true;
         ControllerMode = "dual";
+        Name = "Laptop"; # instead of the hostname
       };
     };
 
