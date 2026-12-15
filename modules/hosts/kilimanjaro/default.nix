@@ -11,6 +11,7 @@ in {
         inherit host;
         modules = [
           "shell"
+          "trusted"
           "programming"
           "claude"
           "browsers"

@@ -144,6 +144,14 @@ in {
 
             window-decoration = true;
             confirm-close-surface = false;
+
+            # Cursor trail, three times faster than upstream.
+            custom-shader = "${pkgs.runCommand "cursor_smear.glsl" {} ''
+              substitute ${pkgs.fetchurl {
+                url = "https://raw.githubusercontent.com/KroneCorylus/ghostty-shader-playground/7295ebf717f236f114912ec5de0d8ce91661448f/public/shaders/cursor_smear.glsl";
+                hash = "sha256-bae6vHLHpVQWUjYiXRx5wwNTVYDcprEQP0TOjXjYuAE=";
+              }} $out --replace-fail "const float DURATION = 0.3;" "const float DURATION = 0.1;"
+            ''}";
           };
         };
       };

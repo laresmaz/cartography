@@ -15,6 +15,7 @@ main() {
   session=$(session_for "$root")
   unlock_1password
   start_spotify_app
+  wait_for_restore
   tangent_window=$(ensure_tangent)
   ensure_session "$session" "$root" "$profile"
   link_tangent "$session" "$tangent_window"
@@ -30,9 +31,15 @@ main() {
 # Sends Ctrl+C to each daemon pane of the repo's session, so servers and databases shut down cleanly.
 stop_daemons() {
   session=$(session_for "$(find_repo "$1")")
-  tmux has-session -t "=$session" 2>/dev/null || { echo "dev: no $session session to stop" >&2; exit 1; }
+  tmux has-session -t "=$session" 2>/dev/null || {
+    echo "dev: no $session session to stop" >&2
+    exit 1
+  }
   panes=$(tmux list-panes -t "=$session:daemon" -F '#{pane_id}' 2>/dev/null) ||
-    { echo "dev: $session has no daemon window (it was opened before dev made one)" >&2; exit 1; }
+    {
+      echo "dev: $session has no daemon window (it was opened before dev made one)" >&2
+      exit 1
+    }
   for pane in $panes; do
     tmux send-keys -t "$pane" C-c
   done
@@ -56,9 +63,15 @@ parse_args() {
 find_repo() {
   dir=$PWD
   if [ -n "$1" ]; then
-    dir=$(zoxide query "$1") || { echo "dev: no folder matches '$1'" >&2; exit 1; }
+    dir=$(zoxide query "$1") || {
+      echo "dev: no folder matches '$1'" >&2
+      exit 1
+    }
   fi
-  git -C "$dir" rev-parse --show-toplevel 2>/dev/null || { echo "dev: $dir is not in a git repo" >&2; exit 1; }
+  git -C "$dir" rev-parse --show-toplevel 2>/dev/null || {
+    echo "dev: $dir is not in a git repo" >&2
+    exit 1
+  }
 }
 
 # The profile names in a .dev, the [section] headers in order.
@@ -97,6 +110,19 @@ addresses() {
   hyprctl clients -j | jq -r --arg class "$1" '.[] | select(.class == $class) | .address' | sort
 }
 
+# Starts tmux if needed and waits out continuum's restore, which otherwise rebuilds tangent alongside dev.
+wait_for_restore() {
+  if ! tmux has-session 2>/dev/null; then
+    # shortcut: without a resurrect save, this placeholder session "0" stays; resurrect removes it after a restore.
+    tmux new-session -d
+    sleep 1.5 # continuum starts the restore a second after tmux
+  fi
+  for _ in $(seq 150); do
+    pgrep -f 'continuum_restore.sh|resurrect/scripts/restore.sh' >/dev/null || return 0
+    sleep 0.1
+  done
+}
+
 # Makes sure the shared tangent session runs spotify_player over the TODO note, and prints its window's id.
 ensure_tangent() {
   if ! tmux has-session -t "=$TANGENT" 2>/dev/null; then
@@ -133,7 +159,10 @@ shape_tangent() {
     idle=$(sed '$d' <<<"$panes" | grep -E ' (zsh|bash|sh)$' | cut -d' ' -f1) # the last pane is the note's
     extra=$(grep -vx "$(head -1 <<<"$panes" | cut -d' ' -f1)" <<<"$idle" | head -1)
     extra=${extra:-$(head -1 <<<"$idle")}
-    [ -n "$extra" ] || { echo "dev: tangent has extra panes running programs; close them yourself" >&2; break; }
+    [ -n "$extra" ] || {
+      echo "dev: tangent has extra panes running programs; close them yourself" >&2
+      break
+    }
     tmux kill-pane -t "$extra"
   done
   bottom=$(tmux list-panes -t "$window" -F '#{pane_id}' | tail -1)
@@ -150,10 +179,10 @@ start_if_missing() {
     grep -q " $program\$" <<<"$panes" && return
     if [ "$which" = first ]; then line=$(head -1 <<<"$panes"); else line=$(tail -1 <<<"$panes"); fi
     case "${line#* }" in
-      zsh | bash | sh)
-        tmux send-keys -t "${line%% *}" "$command" Enter
-        return
-        ;;
+    zsh | bash | sh)
+      tmux send-keys -t "${line%% *}" "$command" Enter
+      return
+      ;;
     esac
     sleep 0.1
   done
@@ -165,9 +194,9 @@ ensure_session() {
   local session=$1 root=$2 profile=$3
   if ! tmux has-session -t "=$session" 2>/dev/null; then
     top=$(tmux new-session -d -P -F '#{pane_id}' -s "$session" -n focus -c "$root")
-    tmux split-window -v -l 30% -t "$top" -c "$root"
+    tmux split-window -v -l 15% -t "$top" -c "$root"
     tmux select-pane -t "$top"
-    keep_height "$top" 70%
+    keep_height "$top" 85%
     tmux send-keys -t "$top" "claude -c" Enter
   else
     # tmux-resurrect brings back windows and folders but not programs, so start what is missing.
@@ -208,7 +237,10 @@ trusted() {
   echo "dev: $file is new or changed and would run:" >&2
   sed 's/^/  /' "$file" >&2
   read -r -p "Run these in the daemon panes from now on? [y/N] " answer || answer=""
-  [ "$answer" = y ] || { echo "dev: not running them; the daemon panes start as plain shells" >&2; return 1; }
+  [ "$answer" = y ] || {
+    echo "dev: not running them; the daemon panes start as plain shells" >&2
+    return 1
+  }
   mkdir -p "$(dirname "$TRUSTED")"
   echo "$hash" >>"$TRUSTED"
 }
@@ -222,7 +254,10 @@ profile_commands() {
   fi
   wanted=${wanted:-$(profiles "$file" | head -1)}
   profiles "$file" | grep -qxF "$wanted" ||
-    { echo "dev: $file has no [$wanted] profile; it has: $(profiles "$file" | tr '\n' ' ')" >&2; return; }
+    {
+      echo "dev: $file has no [$wanted] profile; it has: $(profiles "$file" | tr '\n' ' ')" >&2
+      return
+    }
   awk -v wanted="$wanted" '
     /^\[.*\][[:space:]]*$/ { name = $0; sub(/^\[/, "", name); sub(/\][[:space:]]*$/, "", name); inside = (name == wanted); next }
     inside && !/^[[:space:]]*(#|$)/' "$file"
@@ -255,7 +290,7 @@ link_tangent() {
   fi
 }
 
-# Opens the tmux session in a Ghostty window to the right of this terminal and gives this one 60% of the width.
+# Opens the tmux session in a Ghostty window to the right of this terminal and gives this one 70% of the width.
 open_tmux_beside() {
   local session=$1 root=$2 id=$3
   here=$(hyprctl activewindow -j | jq -r .address)
@@ -265,9 +300,9 @@ open_tmux_beside() {
   socket=$(tmux display-message -p '#{socket_path}')
   open_window "dev.tmux.$id" "ghostty --class=dev.tmux.$id --working-directory='$root' -e tmux -S '$socket' attach -t '=$session'" >/dev/null
   hyprctl -q dispatch focuswindow "address:$here"
-  # Hyprland 0.55 moved splitratio under layoutmsg and takes only a change: 1.0 (even) + 0.2 gives this terminal 60%.
-  result=$(hyprctl dispatch layoutmsg splitratio 0.2)
-  [ "$result" = ok ] || echo "dev: could not set the 60/40 split: $result" >&2
+  # Hyprland 0.55 moved splitratio under layoutmsg and takes only a change: 1.0 (even) + 0.4 gives this terminal 70%.
+  result=$(hyprctl dispatch layoutmsg splitratio 0.4)
+  [ "$result" = ok ] || echo "dev: could not set the 70/30 split: $result" >&2
 }
 
 # Launches a window and prints its Hyprland address once it appears, waiting up to five seconds.
@@ -278,7 +313,10 @@ open_window() {
   hyprctl -q dispatch exec "$command"
   for _ in $(seq 50); do
     new=$(comm -13 <(echo "$before") <(addresses "$class") | head -1)
-    [ -n "$new" ] && { echo "$new"; return; }
+    [ -n "$new" ] && {
+      echo "$new"
+      return
+    }
     sleep 0.1
   done
   echo "dev: no $class window appeared" >&2

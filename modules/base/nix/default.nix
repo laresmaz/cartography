@@ -21,7 +21,8 @@
       };
 
       nix = let
-        flakeInputs = lib.filterAttrs (_: v: lib.isType "flake" v) inputs;
+        # Without self, the build depends only on the files, not the commit, so nixos-commit can match a merged PR to the booted system.
+        flakeInputs = lib.filterAttrs (n: v: n != "self" && lib.isType "flake" v) inputs;
       in {
         # make `nix run nixpkgs#nixpkgs` use the same nixpkgs as the one used by this flake.
         registry = lib.mapAttrs (_: v: {flake = v;}) flakeInputs;
