@@ -77,7 +77,8 @@ check_repo_is_ready() {
 # Makes main the "NixOS [stable]" entry once its exact build has booted here; until then, offers it as "NixOS [Alpha-unstable]" and refuses to run without --unstable.
 update_stable() {
   stable_behind=0
-  git -C "$repo" fetch --quiet origin main
+  # Over HTTPS, so a broken SSH agent can't block the rebuild that would fix it; the repo is public.
+  git -C "$repo" -c url.https://github.com/.insteadOf=git@github.com: fetch --quiet origin main
   main_rev="$(git -C "$repo" rev-parse origin/main)"
   stable_rev="$(cat "$state_dir/stable-rev" 2>/dev/null || true)"
   if [ "$main_rev" = "$stable_rev" ]; then
