@@ -1,4 +1,4 @@
-# Browsers: Zen locked down with Firefox policies, Tor Browser at its Safest level, and Chrome.
+# Browsers: Zen locked down with Firefox policies, Tor Browser at its Safest level, Chrome and ungoogled-chromium.
 {inputs, ...}: {
   flake.modules.homeManager.browsers = {
     config,
@@ -9,7 +9,8 @@
     imports = [inputs.zen-browser.homeModules.beta];
 
     home.packages = [
-      pkgs.google-chrome
+      pkgs.google-chrome # Eluney uses it
+      pkgs.ungoogled-chromium
       (pkgs.tor-browser.override {extraPrefs = ''lockPref("browser.security_level.security_slider", 1);'';})
     ];
 
