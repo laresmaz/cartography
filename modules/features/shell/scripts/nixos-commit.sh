@@ -87,6 +87,8 @@ update_stable() {
 
   step "🏗️  Building main at ${main_rev:0:7} for the stable entry"
   main_out="$(nix build --no-link --print-out-paths "git+file://$(realpath "$repo")?rev=$main_rev#nixosConfigurations.$host.config.system.build.toplevel")"
+  # nix-env won't create the folder, and a fresh install doesn't have it.
+  sudo mkdir -p "${stable_profile%/*}"
   if [ "$(readlink -f /run/booted-system)" = "$main_out" ]; then
     # The boot menu picks this up at the switch below.
     sudo nix-env -p "$stable_profile" --set "$main_out"
