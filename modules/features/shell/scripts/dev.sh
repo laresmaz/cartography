@@ -13,7 +13,7 @@ main() {
   fi
   parse_args "$@"
   session=$(session_for "$root")
-  unlock_1password
+  check_ssh_keys
   start_spotify_app
   wait_for_restore
   tangent_window=$(ensure_tangent)
@@ -92,11 +92,9 @@ session_for() {
   fi
 }
 
-# Unlocks 1Password up front, so its SSH agent signs git pushes later without a popup mid-push.
-unlock_1password() {
-  pgrep -x 1password >/dev/null || hyprctl -q dispatch exec "1password --silent"
-  op whoami >/dev/null 2>&1 && return
-  op signin >/dev/null || echo "dev: 1Password is still locked; git push will ask for it" >&2
+# Warns up front when Proton Pass's SSH agent has no keys, so git push doesn't fail mid-session.
+check_ssh_keys() {
+  ssh-add -l >/dev/null 2>&1 || echo "dev: the Proton Pass SSH agent has no keys; git push will fail until you run pass-cli login" >&2
 }
 
 # Starts the official Spotify app hidden, for spotify_player to play through; Spotify refuses librespot its keys.
