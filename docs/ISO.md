@@ -138,7 +138,7 @@ sudo mkdir -p /run/cache && sudo mount /dev/disk/by-partlabel/install-cache /run
 
 ### Place the age key
 
-**Copy the sops age key from 1Password onto the live system, into RAM:**
+**Copy the sops age key from Proton Pass onto the live system, into RAM:**
 
 ```bash
 sudo install -m 600 /path/to/key.txt /run/key.txt

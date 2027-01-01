@@ -10,21 +10,21 @@ The installer has its own guide: [ISO.md](ISO.md).
 
 ## 🎒 Before you need this
 
-**You cannot run `op` on a machine that will not boot.** The LUKS passphrase, the header backups and the age key
-all live in 1Password, and every one of them is fetched from a working computer. So the recovery kit is three
+**You cannot run `pass-cli` on a machine that will not boot.** The LUKS passphrase, the header backups and the age
+key all live in Proton Pass, and every one of them is fetched from a working computer. So the recovery kit is three
 things, and you need all three:
 
-| Bring                                              | Why                                                                |
-| -------------------------------------------------- | ------------------------------------------------------------------ |
-| **A second device with 1Password** (phone, tablet) | To read the passphrase and download the header; the phone app can  |
-| **A NixOS live USB**                               | A shell with `cryptsetup` on the broken machine                    |
-| **1Password's Emergency Kit, on paper**            | Signing in on the second device is its own single point of failure |
+| Bring                                                | Why                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------ |
+| **A second device with Proton Pass** (phone, tablet) | To read the passphrase and download the header; the phone app can  |
+| **A NixOS live USB**                                 | A shell with `cryptsetup` on the broken machine                    |
+| **Proton's recovery phrase and 2FA codes, on paper** | Signing in on the second device is its own single point of failure |
 
-**Test the kit on a quiet day.** Open 1Password on your phone, find `kilimanjaro — LUKS header — data`, and check
+**Test the kit on a quiet day.** Open Proton Pass on your phone, find `kilimanjaro — LUKS header — data`, and check
 you can download the file and share it. Finding out a 16 MiB attachment will not come through a hotspot is a Tuesday
 job, not a recovery job.
 
-**What each 1Password item unlocks:**
+**What each Proton Pass item unlocks:**
 
 | Item                                   | Unlocks                                                | Without it                                                            |
 | -------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
@@ -38,7 +38,7 @@ job, not a recovery job.
 keyslot in the header, and the header holds the master key that actually encrypts your data. Destroy the header and
 the right passphrase decrypts nothing. That is why the header backups exist.
 
-**I keep the headers in 1Password on purpose, and it is a trade.** One vault compromise now gives away the header _and_
+**I keep the headers in Proton Pass on purpose, and it is a trade.** One vault compromise now gives away the header _and_
 the passphrase. Header corruption has already happened on this machine; a vault compromise has not, and a backup you
 cannot reach in an emergency is not a backup. If that trade ever stops being acceptable, move the headers to a
 separate vault, not back onto the laptop.
@@ -74,17 +74,12 @@ generation that boots is worth more than a clever fix.
 
 **`luksHeaderRestore` overwrites, and there is no undo unless you make one.** Do these in order and do not skip step 2.
 
-**1. Get the header out of 1Password, on your phone or another machine, not the broken one.**
-
-```bash
-op document get "kilimanjaro — LUKS header — data" --output data-header.img
-```
-
-Or download the attachment from the app. Copy it to a USB stick, then into the live session, and check it before
+**1. Get the header out of Proton Pass, on your phone or another machine, not the broken one.** Open
+`kilimanjaro — LUKS header — data` and download its attachment as `data-header.img`. Copy it to a USB stick, then into the live session, and check it before
 going near the disk:
 
 ```bash
-sha256sum data-header.img        # compare with the checksum in the 1Password item's notes
+sha256sum data-header.img        # compare with the checksum in the Proton Pass item's note
 sudo cryptsetup luksDump --header data-header.img | head -20
 ```
 
@@ -143,7 +138,7 @@ change the LUKS passphrase, take fresh header backups the same day.
 
 ## 📸 Taking fresh header backups
 
-**After any passphrase change or `luksFormat`, back up both headers and replace the copies in 1Password.**
+**After any passphrase change or `luksFormat`, back up both headers and replace the copies in Proton Pass.**
 
 ```bash
 cd "$(mktemp -d)"
@@ -152,16 +147,15 @@ sudo cryptsetup luksHeaderBackup /dev/disk/by-partlabel/nixos-data \
 sudo cryptsetup luksHeaderBackup /dev/disk/by-partlabel/nixos-swap \
   --header-backup-file swap-header.img
 sudo chown "$USER" ./*.img && chmod 600 ./*.img
-sha256sum ./*.img                         # record these in the 1Password items
-
-op document edit "kilimanjaro — LUKS header — data" data-header.img
-op document edit "kilimanjaro — LUKS header — swap" swap-header.img
+sha256sum ./*.img                         # record these in the Proton Pass items
+proton-pass                               # attach each file to its item, replacing the old one
 
 shred -u ./*.img                          # do not leave them on the unencrypted /
 ```
 
 **Treat the files as secrets.** A header holds the encrypted master key, so with the passphrase it is full access.
-`/` is unencrypted by design, which is why the files go straight to 1Password and are shredded locally.
+`/` is unencrypted by design, which is why the files go straight to Proton Pass and are shredded locally. The app does the upload because
+`pass-cli` can download attachments but not add them.
 
 ---
 
@@ -212,13 +206,13 @@ sudo cryptsetup open /dev/disk/by-partlabel/nixos-swap swap
 sudo mkswap -L swap /dev/mapper/swap
 ```
 
-**Then take fresh header backups straight away.** The ones in 1Password describe containers that no longer exist.
+**Then take fresh header backups straight away.** The ones in Proton Pass describe containers that no longer exist.
 
 ---
 
 ## 📌 The five lines to remember
 
-1. **A second device, a live USB and the Emergency Kit.** `op` does not run on a machine that will not boot.
+1. **A second device, a live USB and the recovery phrase.** `pass-cli` does not run on a machine that will not boot.
 2. Read the old journal first: `journalctl -D /mnt/var/log/journal -b -1 -p err`.
 3. Try an older generation before anything invasive.
 4. Never `luksHeaderRestore` without backing up the broken header and running `--test-passphrase` against the file.
