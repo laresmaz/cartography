@@ -1,4 +1,4 @@
-# 1password CLI and GUI
+# Password managers: 1Password, and Proton Pass serving the SSH keys for git and ssh.
 {config, ...}: {
   flake.modules.nixos.passwords = {
     programs._1password.enable = true;
@@ -6,5 +6,28 @@
       enable = true;
       polkitPolicyOwners = builtins.attrNames config.flake.meta.users;
     };
+    # gnome-keyring's agent would claim SSH_AUTH_SOCK instead of Proton Pass.
+    services.gnome.gcr-ssh-agent.enable = false;
+  };
+
+  flake.modules.homeManager.passwords = {
+    lib,
+    pkgs,
+    ...
+  }: {
+    systemd.user.services.proton-pass-ssh-agent = {
+      Unit = {
+        Description = "Proton Pass SSH agent";
+        # After the keyring unlocks, where pass-cli keeps its login.
+        After = ["graphical-session.target"];
+        PartOf = ["graphical-session.target"];
+      };
+      Service = {
+        ExecStart = "${lib.getExe pkgs.proton-pass-cli} ssh-agent start --socket-path %t/proton-pass-agent.sock";
+        Restart = "on-failure";
+      };
+      Install.WantedBy = ["graphical-session.target"];
+    };
+    home.sessionVariables.SSH_AUTH_SOCK = "$XDG_RUNTIME_DIR/proton-pass-agent.sock";
   };
 }
