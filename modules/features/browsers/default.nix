@@ -57,7 +57,7 @@
       # Samantha only: Duck duck go.
       (lib.mkIf (config.home.username == "samantha") {
         policies = {
-          PasswordManagerEnabled = false; # 1Password does this
+          PasswordManagerEnabled = false; # Proton Pass does this
           OfferToSaveLogins = false;
         };
         profiles."Default Profile" = {

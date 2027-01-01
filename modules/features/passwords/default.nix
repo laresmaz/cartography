@@ -1,11 +1,6 @@
-# Password managers: 1Password, and Proton Pass serving the SSH keys for git and ssh.
-{config, ...}: {
+# Proton Pass serving the SSH keys for git and ssh.
+{
   flake.modules.nixos.passwords = {
-    programs._1password.enable = true;
-    programs._1password-gui = {
-      enable = true;
-      polkitPolicyOwners = builtins.attrNames config.flake.meta.users;
-    };
     # gnome-keyring's agent would claim SSH_AUTH_SOCK instead of Proton Pass.
     services.gnome.gcr-ssh-agent.enable = false;
   };
