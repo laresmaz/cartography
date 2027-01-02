@@ -35,7 +35,7 @@
       SSH_AUTH_SOCK = socket;
       PROTON_PASS_LINUX_KEYRING = keyring;
     };
-    # Shells read the variables above; apps started from rofi or D-Bus read systemd's user environment.
-    systemd.user.sessionVariables.SSH_AUTH_SOCK = socket;
+    # GDM starts Hyprland without the variables above, so rofi-launched apps need it here; Hyprland then exports it to systemd and D-Bus.
+    wayland.windowManager.hyprland.settings.env = ["SSH_AUTH_SOCK,$XDG_RUNTIME_DIR/proton-pass-agent.sock"];
   };
 }
