@@ -1,4 +1,4 @@
-# Browsers: Zen locked down with Firefox policies, Tor Browser at its Safest level, and Chrome.
+# Browsers: Zen locked down with Firefox policies, Tor Browser at its Safest level, Chrome and ungoogled-chromium.
 {inputs, ...}: {
   flake.modules.homeManager.browsers = {
     config,
@@ -9,7 +9,8 @@
     imports = [inputs.zen-browser.homeModules.beta];
 
     home.packages = [
-      pkgs.google-chrome
+      pkgs.google-chrome # Eluney uses it
+      pkgs.ungoogled-chromium
       (pkgs.tor-browser.override {extraPrefs = ''lockPref("browser.security_level.security_slider", 1);'';})
     ];
 
@@ -56,8 +57,13 @@
       # Samantha only: Duck duck go.
       (lib.mkIf (config.home.username == "samantha") {
         policies = {
-          PasswordManagerEnabled = false; # 1Password does this
+          PasswordManagerEnabled = false; # Proton Pass does this
           OfferToSaveLogins = false;
+          ExtensionSettings."78272b6fa58f4a1abaac99321d503a20@proton.me" = {
+            install_url = "https://addons.mozilla.org/firefox/downloads/latest/proton-pass/latest.xpi";
+            installation_mode = "force_installed";
+            private_browsing = true;
+          };
         };
         profiles."Default Profile" = {
           path = "aok7kvt0.Default Profile";

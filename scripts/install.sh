@@ -233,7 +233,7 @@ read_luks_passphrase() {
     ( umask 077; printf '%s' "$pass1" > "$LUKS_KEY" )
     unset pass1 pass2
     warn "Forgetting this passphrase is unrecoverable. It should already be in
-1Password with the Emergency Kit printed."
+Proton Pass, with Proton's recovery phrase on paper."
   else
     say "Using the passphrase already at $LUKS_KEY"
   fi

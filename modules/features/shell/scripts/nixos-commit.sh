@@ -77,7 +77,8 @@ check_repo_is_ready() {
 # Makes main the "NixOS [stable]" entry once its exact build has booted here; until then, offers it as "NixOS [Alpha-unstable]" and refuses to run without --unstable.
 update_stable() {
   stable_behind=0
-  git -C "$repo" fetch --quiet origin main
+  # Over HTTPS, so a broken SSH agent can't block the rebuild that would fix it; the repo is public.
+  git -C "$repo" -c url.https://github.com/.insteadOf=git@github.com: fetch --quiet origin main
   main_rev="$(git -C "$repo" rev-parse origin/main)"
   stable_rev="$(cat "$state_dir/stable-rev" 2>/dev/null || true)"
   if [ "$main_rev" = "$stable_rev" ]; then
@@ -87,6 +88,8 @@ update_stable() {
 
   step "🏗️  Building main at ${main_rev:0:7} for the stable entry"
   main_out="$(nix build --no-link --print-out-paths "git+file://$(realpath "$repo")?rev=$main_rev#nixosConfigurations.$host.config.system.build.toplevel")"
+  # nix-env won't create the folder, and a fresh install doesn't have it.
+  sudo mkdir -p "${stable_profile%/*}"
   if [ "$(readlink -f /run/booted-system)" = "$main_out" ]; then
     # The boot menu picks this up at the switch below.
     sudo nix-env -p "$stable_profile" --set "$main_out"

@@ -59,6 +59,9 @@
           Domains = ["~."];
           DNSOverTLS = true;
           FallbackDNS = [];
+          # Avahi already resolves .local names; these two would answer to the hostname on every network.
+          LLMNR = false;
+          MulticastDNS = false;
         };
       };
 
