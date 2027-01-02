@@ -148,9 +148,10 @@ sudo cryptsetup luksHeaderBackup /dev/disk/by-partlabel/nixos-swap \
   --header-backup-file swap-header.img
 sudo chown "$USER" ./*.img && chmod 600 ./*.img
 sha256sum ./*.img                         # record these in the Proton Pass items
-proton-pass                               # attach each file to its item, replacing the old one
 
-shred -u ./*.img                          # do not leave them on the unencrypted /
+# Attach each file to its item in the Proton Pass app, replacing the old one, then answer y.
+printf 'Both headers uploaded to Proton Pass? [y/N] ' && read -r uploaded
+[ "$uploaded" = y ] && shred -u ./*.img   # do not leave them on the unencrypted /
 ```
 
 **Treat the files as secrets.** A header holds the encrypted master key, so with the passphrase it is full access.
