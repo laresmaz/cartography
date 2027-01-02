@@ -92,9 +92,15 @@ session_for() {
   fi
 }
 
-# Warns up front when Proton Pass's SSH agent has no keys, so git push doesn't fail mid-session.
+# Warns up front when Proton Pass's SSH agent can't sign, so git push doesn't fail mid-session.
 check_ssh_keys() {
-  ssh-add -l >/dev/null 2>&1 || echo "dev: the Proton Pass SSH agent has no keys; git push will fail until you run pass-cli login" >&2
+  local rc=0
+  ssh-add -l >/dev/null 2>&1 || rc=$?
+  # ssh-add exits 1 when the agent has no keys and 2 when there is no agent to ask.
+  case "$rc" in
+    1) echo "dev: the Proton Pass SSH agent has no keys; git push will fail until you run pass-cli login" >&2 ;;
+    2) echo "dev: the Proton Pass SSH agent isn't running; it retries every 10 seconds, see journalctl --user -u proton-pass-ssh-agent" >&2 ;;
+  esac
 }
 
 # Starts the official Spotify app hidden, for spotify_player to play through; Spotify refuses librespot its keys.
